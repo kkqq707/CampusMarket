@@ -1,0 +1,130 @@
+@model ChatViewModel
+@{
+    ViewData["Title"] = $"与 {Model.OtherUserName} 的聊天";
+}
+
+<div class="container py-4">
+    <!-- ========== 顶部导航 ========== -->
+    <div class="d-flex align-items-center mb-3">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3">
+            <i class="bi bi-arrow-left"></i> 返回
+        </a>
+        <div>
+            <h4 class="mb-0 fw-bold">与 @Model.OtherUserName 的聊天</h4>
+        </div>
+    </div>
+
+    <!-- ========== 关联商品卡片 ========== -->
+    @if (Model.ProductId.HasValue && !string.IsNullOrEmpty(Model.ProductTitle))
+    {
+        <div class="card shadow-sm mb-3 border-info border-opacity-50">
+            <div class="card-body py-2 px-3">
+                <div class="d-flex align-items-center">
+                    <img src="@(Model.ProductImageUrl ?? "/images/products/default-product.jpg")"
+                         alt="@Model.ProductTitle"
+                         style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;"
+                         onerror="this.onerror=null; this.src='/images/products/default-product.jpg';"
+                         class="me-3" />
+                    <div class="flex-grow-1">
+                        <small class="text-muted">关联商品</small>
+                        <h6 class="mb-0">@Model.ProductTitle</h6>
+                        @if (Model.ProductPrice.HasValue)
+                        {
+                            <span class="text-danger fw-bold">&yen;@Model.ProductPrice.Value.ToString("F2")</span>
+                        }
+                    </div>
+                    <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-eye"></i> 查看商品
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ========== 消息区域 ========== -->
+    <div class="chat-container card shadow-sm mb-3">
+        <div class="card-body" style="min-height: 400px; max-height: 55vh; overflow-y: auto;" id="chatMessages">
+            @if (Model.Messages.Count == 0)
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-chat-dots" style="font-size: 3rem;"></i>
+                    <p class="mt-2">还没有消息，快来发送第一条消息吧。</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var msg in Model.Messages)
+                {
+                    <div class="chat-message @(msg.IsMine ? "mine" : "other") mb-3">
+                        <div class="d-flex @(msg.IsMine ? "justify-content-end" : "justify-content-start")">
+                            <div style="max-width: 70%;">
+                                <!-- 发送者名称（对方消息时显示） -->
+                                @if (!msg.IsMine)
+                                {
+                                    <small class="text-muted d-block mb-1">@msg.SenderName</small>
+                                }
+                                <!-- 消息气泡 -->
+                                <div class="chat-bubble @(msg.IsMine ? "mine" : "other")">
+                                    <p class="mb-1" style="white-space: pre-wrap; word-break: break-word;">@msg.Content</p>
+                                </div>
+                                <!-- 时间 -->
+                                <div class="chat-time @(msg.IsMine ? "text-end" : "")">
+                                    <small class="text-muted">
+                                        @msg.CreatedAt.ToString("MM-dd HH:mm")
+                                        @if (msg.IsMine)
+                                        {
+                                            @if (msg.IsRead)
+                                            {
+                                                <i class="bi bi-check-all text-primary"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-check text-muted"></i>
+                                            }
+                                        }
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- ========== 发送消息区域 ========== -->
+    <form asp-action="Send" method="post" class="card shadow-sm">
+        <div class="card-body py-2 px-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ReceiverId" value="@Model.SendMessage.ReceiverId" />
+            <input type="hidden" name="ProductId" value="@Model.SendMessage.ProductId" />
+
+            <div class="row g-2 align-items-end">
+                <div class="col">
+                    <textarea name="Content" class="form-control" rows="2"
+                              placeholder="输入消息内容（最多 500 字）..."
+                              maxlength="500" required></textarea>
+                    <span class="text-danger small field-validation-valid" data-valmsg-for="Content" data-valmsg-replace="true"></span>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-send"></i> 发送
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // 自动滚动到聊天区域底部
+        (function() {
+            var chatContainer = document.getElementById('chatMessages');
+            if (chatContainer) {
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,252 @@
+@using CampusMarket.Web.Helpers
+@model OrderDetailViewModel
+@{
+    ViewData["Title"] = "订单详情";
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">首页</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">我的订单</a></li>
+            <li class="breadcrumb-item active" aria-current="page">订单详情 #@Model.Id</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- ========== 左侧：商品信息卡片 ========== -->
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-box"></i> 商品信息</h5>
+                </div>
+                <img src="@(Model.ProductImageUrl ?? "/images/products/default-product.jpg")"
+                     alt="@Model.ProductTitle"
+                     class="card-img-top"
+                     style="width:100%; height:300px; object-fit:contain; background:#f8f9fa;"
+                     onerror="this.onerror=null; this.src='/images/products/default-product.jpg';" />
+                <div class="card-body">
+                    <h4 class="fw-bold">
+                        <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId"
+                           class="text-decoration-none">
+                            @Model.ProductTitle
+                        </a>
+                    </h4>
+                    <p class="text-muted" style="white-space: pre-wrap;">@Model.ProductDescription</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fs-4 fw-bold text-danger">&yen;@Model.Price.ToString("F2")</span>
+                        <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-eye"></i> 查看商品
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 右侧：订单信息 ========== -->
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-receipt"></i> 订单信息</h5>
+                </div>
+                <div class="card-body">
+                    <!-- 订单状态 Badge -->
+                    <div class="mb-3">
+                        <span class="badge @StatusHelper.GetOrderStatusBadgeClass(Model.Status) fs-6 px-3 py-2">
+                            @StatusHelper.GetOrderStatusText(Model.Status)
+                        </span>
+                    </div>
+
+                    <!-- 交易双方 -->
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p class="mb-1 text-muted"><i class="bi bi-person"></i> 买家</p>
+                            <p class="fw-bold">@Model.BuyerName</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="mb-1 text-muted"><i class="bi bi-person-check"></i> 卖家</p>
+                            <p class="fw-bold">@Model.SellerName</p>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <!-- 订单详情 -->
+                    <dl class="row mb-1">
+                        <dt class="col-sm-4">订单编号</dt>
+                        <dd class="col-sm-8">#@Model.Id</dd>
+
+                        <dt class="col-sm-4">商品价格</dt>
+                        <dd class="col-sm-8 text-danger fw-bold">&yen;@Model.Price.ToString("F2")</dd>
+
+                        <dt class="col-sm-4">订单状态</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge @StatusHelper.GetOrderStatusBadgeClass(Model.Status)">
+                                @StatusHelper.GetOrderStatusText(Model.Status)
+                            </span>
+                        </dd>
+                    </dl>
+
+                    <hr />
+
+                    <!-- 订单时间线 -->
+                    <h6 class="fw-bold mb-3"><i class="bi bi-clock-history"></i> 订单时间线</h6>
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span><i class="bi bi-plus-circle text-success me-2"></i>创建订单</span>
+                            <span class="text-muted">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                        </li>
+                        @if (Model.PaidAt.HasValue)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span><i class="bi bi-credit-card text-primary me-2"></i>付款</span>
+                                <span class="text-muted">@Model.PaidAt.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                            </li>
+                        }
+                        @if (Model.ShippedAt.HasValue)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span><i class="bi bi-truck text-info me-2"></i>卖家交付</span>
+                                <span class="text-muted">@Model.ShippedAt.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                            </li>
+                        }
+                        @if (Model.CompletedAt.HasValue)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span><i class="bi bi-check-circle text-success me-2"></i>完成</span>
+                                <span class="text-muted">@Model.CompletedAt.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                            </li>
+                        }
+                        @if (Model.CancelledAt.HasValue)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span><i class="bi bi-x-circle text-danger me-2"></i>取消</span>
+                                <span class="text-muted">@Model.CancelledAt.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                            </li>
+                        }
+                    </ul>
+
+                    <!-- ========== 操作按钮区域 ========== -->
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        @if (Model.CanPay)
+                        {
+                            <form asp-action="Pay" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-warning"
+                                        onclick="return confirm('确认付款？当前为模拟支付。');">
+                                    <i class="bi bi-credit-card"></i> 确认付款
+                                </button>
+                            </form>
+                        }
+
+                        @if (Model.CanShip)
+                        {
+                            <form asp-action="Ship" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-info text-white"
+                                        onclick="return confirm('确认已交付给买家？');">
+                                    <i class="bi bi-truck"></i> 确认已交付
+                                </button>
+                            </form>
+                        }
+
+                        @if (Model.CanComplete)
+                        {
+                            <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-success"
+                                        onclick="return confirm('确认收货？确认后订单将完成。');">
+                                    <i class="bi bi-check-circle"></i> 确认收货
+                                </button>
+                            </form>
+                        }
+
+                        @if (Model.CanCancel)
+                        {
+                            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger"
+                                        onclick="return confirm('确定要取消此订单吗？');">
+                                    <i class="bi bi-x-circle"></i> 取消订单
+                                </button>
+                            </form>
+                        }
+
+                        @* 投诉订单：买家或卖家均可投诉（管理员不显示） *@
+                        @if ((Model.IsBuyer || Model.IsSeller) && !User.IsInRole("Admin"))
+                        {
+                            <a asp-controller="Complaint" asp-action="Create"
+                               asp-route-orderId="@Model.Id"
+                               class="btn btn-outline-warning">
+                                <i class="bi bi-exclamation-triangle"></i> 投诉订单
+                            </a>
+                        }
+                    </div>
+
+                    <!-- ========== 订单完成提示 + 评价按钮 ========== -->
+                    @if (Model.Status == CampusMarket.Web.Models.Enums.OrderStatus.Completed)
+                    {
+                        <div class="alert alert-success mt-3">
+                            <i class="bi bi-check-circle"></i> 订单已完成。
+                            @if ((Model.IsBuyer || Model.IsSeller) && !Model.HasReviewed)
+                            {
+                                <a asp-controller="Review" asp-action="Create" asp-route-orderId="@Model.Id"
+                                   class="btn btn-success btn-sm ms-2">
+                                    <i class="bi bi-star"></i> 评价对方
+                                </a>
+                            }
+                            @if (Model.HasReviewed)
+                            {
+                                <span class="badge bg-secondary ms-2">你已评价该订单</span>
+                            }
+                        </div>
+                    }
+
+                    <!-- ========== 已取消提示 ========== -->
+                    @if (Model.Status == CampusMarket.Web.Models.Enums.OrderStatus.Cancelled)
+                    {
+                        <div class="alert alert-secondary mt-3">
+                            <i class="bi bi-info-circle"></i> 此订单已取消。
+                        </div>
+                    }
+
+                    <!-- ========== 已有评价列表 ========== -->
+                    @if (Model.Reviews.Count > 0)
+                    {
+                        <hr />
+                        <h6 class="fw-bold mb-3"><i class="bi bi-chat-square-text"></i> 评价</h6>
+                        @foreach (var review in Model.Reviews)
+                        {
+                            <div class="border rounded p-2 mb-2">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>@review.ReviewerName</strong>
+                                        <span class="text-muted small">评价了</span>
+                                        <strong>@review.TargetUserName</strong>
+                                    </div>
+                                    <small class="text-muted">@review.CreatedAt.ToString("yyyy-MM-dd HH:mm")</small>
+                                </div>
+                                <div class="mb-1">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        if (i <= review.Rating)
+                                        {
+                                            <i class="bi bi-star-fill text-warning small"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-star text-warning small"></i>
+                                        }
+                                    }
+                                    <span class="text-muted ms-1 small">@review.Rating 分</span>
+                                </div>
+                                <p class="mb-0 small" style="white-space: pre-wrap;">@review.Content</p>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

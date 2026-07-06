@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "访问被拒绝";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <i class="bi bi-shield-lock text-danger" style="font-size: 5rem;"></i>
+            <h2 class="fw-bold mt-3">无权限访问</h2>
+            <p class="text-muted">你没有权限访问该页面，请确认账号权限或返回首页。</p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">返回首页</a>
+        </div>
+    </div>
+</div>

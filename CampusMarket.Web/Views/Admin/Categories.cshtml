@@ -1,0 +1,132 @@
+@model List<AdminCategoryViewModel>
+@{
+    ViewData["Title"] = "管理员后台 — 分类管理";
+    var createModel = ViewBag.CreateModel as AdminCategoryEditViewModel;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-tags"></i> 分类管理</h2>
+    </div>
+
+    @* ===== 后台导航 ===== *@
+    <div class="mb-4">
+        <div class="btn-group" role="group">
+            <a asp-action="Index" class="btn btn-outline-dark"><i class="bi bi-speedometer2"></i> 后台首页</a>
+            <a asp-action="Users" class="btn btn-outline-dark"><i class="bi bi-people"></i> 用户管理</a>
+            <a asp-action="Products" class="btn btn-outline-dark"><i class="bi bi-box"></i> 商品管理</a>
+            <a asp-action="Orders" class="btn btn-outline-dark"><i class="bi bi-receipt"></i> 订单管理</a>
+            <a asp-action="Complaints" class="btn btn-outline-dark"><i class="bi bi-exclamation-triangle"></i> 投诉管理</a>
+            <a asp-action="Categories" class="btn btn-dark active"><i class="bi bi-tags"></i> 分类管理</a>
+            <a asp-action="AiLogs" class="btn btn-outline-dark"><i class="bi bi-robot"></i> AI 日志</a>
+        </div>
+    </div>
+
+    @* ===== 新增分类表单 ===== *@
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="card-title mb-0"><i class="bi bi-plus-circle"></i> 新增分类</h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="CreateCategory" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">分类名称 <span class="text-danger">*</span></label>
+                        <input type="text" name="Name" class="form-control" maxlength="50"
+                               value="@(createModel?.Name ?? "")"
+                               placeholder="输入分类名称" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">分类描述</label>
+                        <input type="text" name="Description" class="form-control" maxlength="200"
+                               value="@(createModel?.Description ?? "")"
+                               placeholder="输入分类描述（选填）" />
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-plus-lg"></i> 新增分类
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* ===== 分类列表 ===== *@
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">
+            <h5 class="card-title mb-0">分类列表（共 @Model.Count 个）</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>分类名称</th>
+                            <th>描述</th>
+                            <th>商品数量</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in Model)
+                        {
+                            <tr>
+                                <td>@cat.Id</td>
+                                <td class="fw-bold">@cat.Name</td>
+                                <td>@(cat.Description ?? "—")</td>
+                                <td>
+                                    <span class="badge bg-info">@cat.ProductCount</span>
+                                </td>
+                                <td>
+                                    @* 编辑表单 *@
+                                    <form asp-action="EditCategory" method="post" class="row g-2 align-items-end"
+                                          style="max-width: 600px;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="Id" value="@cat.Id" />
+                                        <div class="col-auto">
+                                            <input type="text" name="Name" class="form-control form-control-sm"
+                                                   value="@cat.Name" maxlength="50" required
+                                                   style="width: 120px;" placeholder="名称" />
+                                        </div>
+                                        <div class="col-auto">
+                                            <input type="text" name="Description" class="form-control form-control-sm"
+                                                   value="@(cat.Description ?? "")" maxlength="200"
+                                                   style="width: 160px;" placeholder="描述" />
+                                        </div>
+                                        <div class="col-auto">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-pencil"></i> 更新
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    @* 删除按钮 *@
+                                    @if (cat.ProductCount == 0)
+                                    {
+                                        <form asp-action="DeleteCategory" asp-route-id="@cat.Id" method="post"
+                                              class="d-inline mt-1" onsubmit="return confirm('确定要删除分类「@cat.Name」吗？此操作不可撤销。');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i> 删除
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" disabled
+                                                title="该分类下有 @cat.ProductCount 个商品，不能删除">
+                                            <i class="bi bi-trash"></i> 删除
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

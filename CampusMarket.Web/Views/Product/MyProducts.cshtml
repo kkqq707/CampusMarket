@@ -1,0 +1,105 @@
+@using CampusMarket.Web.Models.Enums
+@model List<Product>
+@{
+    ViewData["Title"] = "我的商品";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">我的商品</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> 发布新商品
+        </a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+            <p class="text-muted mt-3 fs-5">您还没有发布任何商品。</p>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 发布第一个商品
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 80px;">图片</th>
+                        <th>标题</th>
+                        <th>价格</th>
+                        <th>分类</th>
+                        <th>状态</th>
+                        <th>发布时间</th>
+                        <th style="width: 240px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in Model)
+                    {
+                        <tr>
+                            <td>
+                                <img src="@product.ImageUrl" alt="@product.Title"
+                                     style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px;"
+                                     onerror="this.onerror=null; this.src='/images/products/default-product.jpg';" />
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@product.Id" class="text-decoration-none">
+                                    @product.Title
+                                </a>
+                            </td>
+                            <td class="fw-bold text-danger">&yen;@product.Price.ToString("F2")</td>
+                            <td><span class="badge bg-info">@product.Category.Name</span></td>
+                            <td>
+                                @switch (product.Status)
+                                {
+                                    case ProductStatus.OnSale:
+                                        <span class="badge bg-success">在售</span>
+                                        break;
+                                    case ProductStatus.Sold:
+                                        <span class="badge bg-danger">已售出</span>
+                                        break;
+                                    case ProductStatus.OffShelf:
+                                        <span class="badge bg-secondary">已下架</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                <small class="text-muted">@product.CreatedAt.ToString("yyyy-MM-dd HH:mm")</small>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a asp-action="Details" asp-route-id="@product.Id"
+                                       class="btn btn-outline-secondary btn-sm" title="查看详情">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@product.Id"
+                                       class="btn btn-outline-primary btn-sm" title="编辑">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    @if (product.Status == ProductStatus.OnSale)
+                                    {
+                                        <form asp-action="OffShelf" asp-route-id="@product.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-outline-warning btn-sm" title="下架"
+                                                    onclick="return confirm('确定要下架该商品吗？');">
+                                                <i class="bi bi-arrow-down-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-muted mt-2">
+            共 @Model.Count 个商品
+        </div>
+    }
+</div>

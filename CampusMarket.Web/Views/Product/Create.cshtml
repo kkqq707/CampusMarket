@@ -1,0 +1,195 @@
+@using CampusMarket.Web.ViewModels
+@using CampusMarket.Web.Helpers
+@model ProductCreateViewModel
+@{
+    ViewData["Title"] = "发布商品";
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    var aiAuditResult = ViewBag.AiAuditResult as AiAuditResultViewModel;
+}
+
+<div class="container py-4">
+    <h2 class="fw-bold mb-4">发布商品</h2>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- AI 审核结果显示 -->
+            @if (aiAuditResult != null)
+            {
+                var alertClass = aiAuditResult.RiskLevel switch
+                {
+                    "High" => "alert-danger",
+                    "Medium" => "alert-warning",
+                    _ => "alert-success"
+                };
+
+                <div class="alert @alertClass mb-4">
+                    <h5 class="alert-heading">
+                        <i class="bi bi-shield-exclamation"></i> AI 审核结果 —
+                        <span class="badge @StatusHelper.GetRiskLevelBadgeClass(aiAuditResult.RiskLevel)">
+                            @StatusHelper.GetRiskLevelText(aiAuditResult.RiskLevel)
+                        </span>
+                    </h5>
+                    <p class="mb-1"><strong>审核结果：</strong>@aiAuditResult.Result</p>
+                    @if (aiAuditResult.Reasons != null && aiAuditResult.Reasons.Count > 0)
+                    {
+                        <p class="mb-1">
+                            <strong>风险原因：</strong>
+                        </p>
+                        <ul class="mb-1">
+                            @foreach (var reason in aiAuditResult.Reasons)
+                            {
+                                <li>@reason</li>
+                            }
+                        </ul>
+                    }
+                    @if (!string.IsNullOrEmpty(aiAuditResult.Suggestion))
+                    {
+                        <p class="mb-0"><strong>修改建议：</strong>@aiAuditResult.Suggestion</p>
+                    }
+                </div>
+            }
+
+            <form asp-action="Create" method="post" enctype="multipart/form-data" class="card shadow-sm">
+                <div class="card-body">
+                    @Html.AntiForgeryToken()
+
+                    <!-- 验证错误汇总 -->
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <!-- 商品标题 -->
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold"></label>
+                        <input asp-for="Title" class="form-control" placeholder="请输入商品标题，2-50 个字符" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <!-- 商品描述 -->
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold"></label>
+                        <textarea asp-for="Description" class="form-control" id="Description" rows="6"
+                                  placeholder="请详细描述商品情况，10-1000 个字符"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                        <div class="mt-2 d-flex align-items-center gap-2">
+                            <button type="button" id="btnOptimize" class="btn btn-outline-info btn-sm">
+                                <i class="bi bi-magic"></i> AI 优化描述
+                            </button>
+                            <small class="text-muted">AI 将根据商品标题、分类、价格和当前描述，生成更规范的商品描述。</small>
+                        </div>
+                    </div>
+
+                    <!-- 商品价格 -->
+                    <div class="mb-3">
+                        <label asp-for="Price" class="form-label fw-bold"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">&yen;</span>
+                            <input asp-for="Price" type="number" step="0.01" min="0.01" max="999999"
+                                   class="form-control" placeholder="0.01 ~ 999999" />
+                        </div>
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                    </div>
+
+                    <!-- 商品分类 -->
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-bold"></label>
+                        <select asp-for="CategoryId" class="form-select" id="CategoryId">
+                            <option value="">-- 请选择分类 --</option>
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <!-- 商品图片 -->
+                    <div class="mb-3">
+                        <label asp-for="ImageFile" class="form-label fw-bold"></label>
+                        <input asp-for="ImageFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                        <span asp-validation-for="ImageFile" class="text-danger small"></span>
+                        <small class="text-muted d-block mt-1">
+                            <i class="bi bi-info-circle"></i> 支持 jpg、jpeg、png、webp 格式，最大 5MB。不上传则使用默认图片。
+                        </small>
+                    </div>
+
+                    <!-- 按钮 -->
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-send"></i> 发布商品
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                            <i class="bi bi-arrow-left"></i> 返回商品列表
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 右侧说明 -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-info-circle text-primary"></i> 发布提示</h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">✅ 标题简洁明了，突出商品核心特点。</li>
+                        <li class="mb-2">✅ 描述尽量详细，包括成色、使用情况。</li>
+                        <li class="mb-2">✅ 合理定价，参考同类商品市场价。</li>
+                        <li class="mb-2">✅ 上传清晰图片更容易售出。</li>
+                        <li class="mb-2">🤖 点击「AI 优化描述」可智能生成规范描述。</li>
+                        <li class="mb-2">⚠️ 请勿发布违规商品。</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        $(function () {
+            $('#btnOptimize').on('click', function () {
+                var $btn = $(this);
+                var originalHtml = $btn.html();
+                $btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> 优化中...');
+
+                var title = $('#Title').val() || '';
+                var categoryId = $('#CategoryId').val() || '0';
+                var price = $('#Price').val() || '0';
+                var description = $('#Description').val() || '';
+                var token = $('input[name="__RequestVerificationToken"]').val();
+
+                $.ajax({
+                    url: '/Product/OptimizeDescription',
+                    type: 'POST',
+                    data: {
+                        Title: title,
+                        CategoryId: parseInt(categoryId) || 0,
+                        Price: parseFloat(price) || 0,
+                        Description: description,
+                        __RequestVerificationToken: token
+                    },
+                    success: function (result) {
+                        if (result.success) {
+                            $('#Description').val(result.description);
+                            // 显示临时成功提示
+                            var $alert = $('<div class="alert alert-success alert-dismissible fade show mt-2" role="alert">' +
+                                '<i class="bi bi-check-circle"></i> AI 描述优化完成，你可以继续修改后再发布。' +
+                                '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>');
+                            $('#Description').after($alert);
+                            setTimeout(function () { $alert.alert('close'); }, 5000);
+                        } else {
+                            alert(result.message || 'AI 优化失败，请稍后再试。');
+                        }
+                    },
+                    error: function () {
+                        alert('AI 优化暂时不可用，请稍后再试。');
+                    },
+                    complete: function () {
+                        $btn.prop('disabled', false).html(originalHtml);
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,186 @@
+@using CampusMarket.Web.ViewModels
+@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "首页";
+    var categories = Model.Categories;
+}
+
+<!-- ========== Banner 区域 ========== -->
+<section class="hero-banner text-center text-white d-flex align-items-center">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3">校园二手市场交易平台</h1>
+        <p class="lead mb-4">让闲置物品在校园中流动起来 — 环保 · 实惠 · 便捷</p>
+        <!-- 搜索框 -->
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <form method="get" asp-controller="Product" asp-action="Index">
+                    <div class="input-group input-group-lg shadow">
+                        <input type="text" name="keyword" class="form-control" placeholder="搜索你想要的二手商品...">
+                        <button class="btn btn-warning fw-bold" type="submit">
+                            <i class="bi bi-search"></i> 搜索
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========== 分类入口 ========== -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-4 fw-bold">商品分类</h2>
+        <div class="row g-3 justify-content-center">
+            @foreach (var cat in categories)
+            {
+                var icons = new Dictionary<string, string>
+                {
+                    { "教材书籍", "bi-book text-primary" },
+                    { "数码产品", "bi-phone text-success" },
+                    { "生活用品", "bi-house-heart text-danger" },
+                    { "服装鞋包", "bi-handbag text-warning" },
+                    { "运动器材", "bi-bicycle text-info" },
+                    { "美妆护肤", "bi-palette text-pink" },
+                    { "其他", "bi-grid text-secondary" },
+                };
+
+                var iconClass = icons.ContainsKey(cat.Name) ? icons[cat.Name] : "bi-tag text-primary";
+
+                <div class="col-4 col-md-2">
+                    <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@cat.Id"
+                       class="category-card text-decoration-none text-center">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <i class="bi @iconClass" style="font-size: 2rem;"></i>
+                                <p class="mb-0 mt-2 fw-bold text-dark">@cat.Name</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ========== 最新商品区域 ========== -->
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold mb-0">📦 最新发布</h2>
+            <a asp-controller="Product" asp-action="Index" class="btn btn-outline-primary btn-sm">查看更多 →</a>
+        </div>
+
+        @if (Model.LatestProducts.Count == 0)
+        {
+            <div class="text-center py-4">
+                <p class="text-muted">暂无商品，快来发布第一个吧！</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var product in Model.LatestProducts)
+                {
+                    <div class="col-md-4 col-lg-3">
+                        <div class="card product-card shadow-sm h-100">
+                            <div style="height: 180px; overflow: hidden;">
+                                <img src="@product.ImageUrl" alt="@product.Title"
+                                     style="width: 100%; height: 100%; object-fit: cover;"
+                                     onerror="this.onerror=null; this.src='/images/products/default-product.jpg';" />
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                <h6 class="card-title text-truncate" title="@product.Title">@product.Title</h6>
+                                <p class="text-primary fw-bold mb-1">
+                                    <span class="fs-5">&yen;@product.Price.ToString("F2")</span>
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center mt-auto">
+                                    <span class="badge bg-secondary">@product.Category.Name</span>
+                                    <small class="text-muted">@product.Seller.UserName</small>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-white border-top-0">
+                                <a asp-controller="Product" asp-action="Details" asp-route-id="@product.Id"
+                                   class="btn btn-outline-primary btn-sm w-100">
+                                    查看详情
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- ========== AI 推荐区域 ========== -->
+<section class="py-5">
+    <div class="container">
+        <div class="ai-recommend-banner rounded-4 p-5 text-white position-relative overflow-hidden">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="fw-bold mb-3">
+                        <i class="bi bi-robot"></i> AI 为你推荐
+                    </h2>
+                    @if (Model.IsPersonalizedRecommendation)
+                    {
+                        <p class="lead mb-0">根据你的交易偏好，为你推荐以下商品。</p>
+                    }
+                    else
+                    {
+                        <p class="lead mb-0">基于校园热门趋势，智能匹配最适合你的二手好物</p>
+                        <p class="mb-0 mt-2 opacity-75">
+                            <i class="bi bi-info-circle"></i> 登录后可获得更精准的个性化推荐。
+                        </p>
+                    }
+                    <p class="mb-0 mt-2 small opacity-75">
+                        <i class="bi bi-cpu"></i> 系统会根据用户历史交易分类、商品状态和最新上架情况进行智能推荐。
+                    </p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <i class="bi bi-cpu" style="font-size: 5rem; opacity: 0.6;"></i>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.AiRecommendations.Count == 0)
+        {
+            <div class="text-center py-4">
+                <p class="text-muted">暂无推荐商品。</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4 mt-4">
+                @foreach (var item in Model.AiRecommendations)
+                {
+                    <div class="col-md-3">
+                        <div class="card ai-product-card shadow-sm h-100 border-info border-opacity-25">
+                            <div style="height: 150px; overflow: hidden;">
+                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "/images/products/default-product.jpg" : item.ImageUrl)"
+                                     alt="@item.Title"
+                                     style="width: 100%; height: 100%; object-fit: cover;"
+                                     onerror="this.onerror=null; this.src='/images/products/default-product.jpg';" />
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                <div class="mb-2">
+                                    <span class="badge bg-info">🤖 AI 推荐</span>
+                                    <span class="badge bg-light text-dark ms-1 small" title="@item.Reason">@item.Reason</span>
+                                </div>
+                                <h6 class="card-title text-truncate" title="@item.Title">@item.Title</h6>
+                                <p class="text-primary fw-bold mb-1">
+                                    <span class="fs-5">&yen;@item.Price.ToString("F2")</span>
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center mt-auto mb-2">
+                                    <span class="badge bg-secondary">@item.CategoryName</span>
+                                    <small class="text-muted">@item.SellerName</small>
+                                </div>
+                                <a asp-controller="Product" asp-action="Details" asp-route-id="@item.ProductId"
+                                   class="btn btn-outline-info btn-sm w-100">查看详情</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,142 @@
+@model ProductListViewModel
+@{
+    ViewData["Title"] = "商品列表";
+}
+
+<div class="container py-4">
+    <h2 class="fw-bold mb-4">商品列表</h2>
+
+    <!-- ========== 搜索 / 筛选 / 排序 ========== -->
+    <form method="get" asp-action="Index" class="mb-4">
+        <div class="row g-2">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <input type="text" name="keyword" class="form-control" placeholder="搜索商品标题或描述..."
+                           value="@Model.Keyword" />
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="categoryId" class="form-select" onchange="this.form.submit()">
+                    <option value="">全部分类</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        var selected = Model.CategoryId == cat.Id ? "selected" : null;
+                        <option value="@cat.Id" selected="@selected">@cat.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="sort" class="form-select" onchange="this.form.submit()">
+                    <option value="newest" selected="@(Model.Sort == "newest" || string.IsNullOrEmpty(Model.Sort) ? "selected" : null)">最新发布</option>
+                    <option value="price_asc" selected="@(Model.Sort == "price_asc" ? "selected" : null)">价格从低到高</option>
+                    <option value="price_desc" selected="@(Model.Sort == "price_desc" ? "selected" : null)">价格从高到低</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                @if (!string.IsNullOrEmpty(Model.Keyword) || Model.CategoryId.HasValue || !string.IsNullOrEmpty(Model.Sort))
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-arrow-counterclockwise"></i> 清除筛选
+                    </a>
+                }
+            </div>
+        </div>
+    </form>
+
+    <!-- ========== 商品卡片网格 ========== -->
+    @if (Model.Products.Count == 0)
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+            <p class="text-muted mt-3 fs-5">暂无相关商品。</p>
+            <a asp-action="Index" class="btn btn-outline-primary">查看全部商品</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var product in Model.Products)
+            {
+                <div class="col-12 col-md-6 col-lg-3">
+                    <div class="card product-card shadow-sm h-100">
+                        <div class="product-img-wrapper" style="height: 200px; overflow: hidden;">
+                            <img src="@product.ImageUrl" alt="@product.Title"
+                                 class="card-img-top" style="width: 100%; height: 100%; object-fit: cover;"
+                                 onerror="this.onerror=null; this.src='/images/products/default-product.jpg';" />
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h6 class="card-title text-truncate" title="@product.Title">@product.Title</h6>
+                            <p class="text-primary fw-bold mb-2">
+                                <span class="fs-5">&yen;@product.Price.ToString("F2")</span>
+                            </p>
+                            <div class="mb-2">
+                                <span class="badge bg-secondary">@product.Category.Name</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-auto">
+                                <small class="text-muted">
+                                    <i class="bi bi-person"></i> @product.Seller.UserName
+                                </small>
+                                <small class="text-muted">
+                                    @product.CreatedAt.ToString("yyyy-MM-dd")
+                                </small>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-top-0">
+                            <a asp-action="Details" asp-route-id="@product.Id" class="btn btn-outline-primary btn-sm w-100">
+                                <i class="bi bi-eye"></i> 查看详情
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- ========== 分页 ========== -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-4 d-flex justify-content-center">
+                <ul class="pagination">
+                    <!-- 上一页 -->
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-keyword="@Model.Keyword"
+                           asp-route-categoryId="@Model.CategoryId"
+                           asp-route-sort="@Model.Sort"
+                           asp-route-page="@(Model.Page - 1)">
+                            &laquo; 上一页
+                        </a>
+                    </li>
+
+                    <!-- 页码 -->
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-categoryId="@Model.CategoryId"
+                               asp-route-sort="@Model.Sort"
+                               asp-route-page="@i">@i</a>
+                        </li>
+                    }
+
+                    <!-- 下一页 -->
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-keyword="@Model.Keyword"
+                           asp-route-categoryId="@Model.CategoryId"
+                           asp-route-sort="@Model.Sort"
+                           asp-route-page="@(Model.Page + 1)">
+                            下一页 &raquo;
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="text-center text-muted">
+                共 @Model.TotalCount 个商品，第 @Model.Page / @Model.TotalPages 页
+            </div>
+        }
+    }
+</div>

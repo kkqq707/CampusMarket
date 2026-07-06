@@ -1,0 +1,141 @@
+@model ComplaintCreateViewModel
+@{
+    ViewData["Title"] = "提交投诉";
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">首页</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">我的投诉</a></li>
+            <li class="breadcrumb-item active" aria-current="page">提交投诉</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-exclamation-triangle"></i> 提交投诉</h5>
+                </div>
+                <div class="card-body">
+                    <!-- 投诉对象信息 -->
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading"><i class="bi bi-info-circle"></i> 投诉对象信息</h6>
+                        <hr />
+                        <p class="mb-1">
+                            <strong>被投诉人：</strong>
+                            <span class="text-danger">@Model.TargetUserName</span>
+                        </p>
+                        @if (!string.IsNullOrEmpty(Model.ProductTitle))
+                        {
+                            <p class="mb-1">
+                                <strong>关联商品：</strong>
+                                @if (Model.ProductId.HasValue)
+                                {
+                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId"
+                                       class="alert-link" target="_blank">
+                                        @Model.ProductTitle
+                                    </a>
+                                }
+                                else
+                                {
+                                    @Model.ProductTitle
+                                }
+                            </p>
+                        }
+                        @if (Model.OrderId.HasValue)
+                        {
+                            <p class="mb-0">
+                                <strong>关联订单：</strong>
+                                <a asp-controller="Order" asp-action="Details" asp-route-id="@Model.OrderId"
+                                   class="alert-link" target="_blank">
+                                    #@Model.OrderId
+                                </a>
+                            </p>
+                        }
+                    </div>
+
+                    <!-- 表单 -->
+                    <form asp-action="Create" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+
+                        @* 隐藏字段：传递投诉对象信息 *@
+                        <input type="hidden" asp-for="TargetUserId" />
+                        <input type="hidden" asp-for="TargetUserName" />
+                        <input type="hidden" asp-for="ProductId" />
+                        <input type="hidden" asp-for="ProductTitle" />
+                        <input type="hidden" asp-for="OrderId" />
+
+                        @* 验证摘要 *@
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        @* 投诉理由 *@
+                        <div class="mb-3">
+                            <label asp-for="Reason" class="form-label fw-bold">
+                                <i class="bi bi-chat-left-text text-danger"></i> 投诉理由
+                                <span class="text-danger">*</span>
+                            </label>
+                            <textarea asp-for="Reason" class="form-control" rows="8"
+                                      placeholder="请详细描述您的投诉理由，包括具体时间、经过和相关证据说明。长度为10-1000个字符。"></textarea>
+                            <div class="form-text">
+                                <span class="text-muted">请输入10-1000个字符。</span>
+                                <span class="float-end" id="charCount">0 / 1000</span>
+                            </div>
+                            <span asp-validation-for="Reason" class="text-danger"></span>
+                        </div>
+
+                        @* 证据图片上传 *@
+                        <div class="mb-3">
+                            <label asp-for="EvidenceFile" class="form-label fw-bold">
+                                <i class="bi bi-image"></i> 证据图片
+                            </label>
+                            <input asp-for="EvidenceFile" type="file" class="form-control"
+                                   accept=".jpg,.jpeg,.png,.webp" />
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                支持 jpg、jpeg、png、webp 格式，最大 5MB。可上传聊天截图、交易记录等作为证据。
+                            </div>
+                            <span asp-validation-for="EvidenceFile" class="text-danger"></span>
+                        </div>
+
+                        @* 提示信息 *@
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-circle"></i>
+                            <strong>请注意：</strong>请如实填写投诉信息。恶意投诉或虚假投诉可能导致您的账号被封禁。
+                        </div>
+
+                        @* 按钮 *@
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-send"></i> 提交投诉
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回投诉列表
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // 字符计数器
+        (function () {
+            const textarea = document.getElementById('@@Html.IdFor(m => m.Reason)');
+            const charCount = document.getElementById('charCount');
+
+            if (textarea && charCount) {
+                const updateCount = function () {
+                    charCount.textContent = textarea.value.length + ' / 1000';
+                };
+                textarea.addEventListener('input', updateCount);
+                updateCount();
+            }
+        })();
+    </script>
+}

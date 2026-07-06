@@ -1,0 +1,148 @@
+@using CampusMarket.Web.Helpers
+@model ComplaintDetailViewModel
+@{
+    ViewData["Title"] = "投诉详情";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">首页</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">我的投诉</a></li>
+            <li class="breadcrumb-item active" aria-current="page">投诉详情 #@Model.Id</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- 投诉信息卡片 -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-exclamation-triangle"></i> 投诉详情</h5>
+                </div>
+                <div class="card-body">
+                    <!-- 状态 Badge -->
+                    <div class="mb-3">
+                        <span class="badge @StatusHelper.GetComplaintStatusBadgeClass(Model.Status) fs-6 px-3 py-2">
+                            @StatusHelper.GetComplaintStatusText(Model.Status)
+                        </span>
+                    </div>
+
+                    <!-- 基本信息 -->
+                    <dl class="row mb-1">
+                        <dt class="col-sm-3">投诉编号</dt>
+                        <dd class="col-sm-9">#@Model.Id</dd>
+
+                        <dt class="col-sm-3">投诉人</dt>
+                        <dd class="col-sm-9">
+                            <a asp-controller="User" asp-action="Profile" asp-route-id="@Model.ComplainantId"
+                               class="text-decoration-none">
+                                @Model.ComplainantName
+                            </a>
+                        </dd>
+
+                        <dt class="col-sm-3">被投诉人</dt>
+                        <dd class="col-sm-9">
+                            <a asp-controller="User" asp-action="Profile" asp-route-id="@Model.TargetUserId"
+                               class="text-decoration-none text-danger">
+                                @Model.TargetUserName
+                            </a>
+                        </dd>
+
+                        @if (Model.ProductId.HasValue)
+                        {
+                            <dt class="col-sm-3">关联商品</dt>
+                            <dd class="col-sm-9">
+                                <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId"
+                                   class="text-decoration-none">
+                                    @Model.ProductTitle
+                                </a>
+                            </dd>
+                        }
+
+                        @if (Model.OrderId.HasValue)
+                        {
+                            <dt class="col-sm-3">关联订单</dt>
+                            <dd class="col-sm-9">
+                                <a asp-controller="Order" asp-action="Details" asp-route-id="@Model.OrderId"
+                                   class="text-decoration-none">
+                                    #@Model.OrderId
+                                </a>
+                            </dd>
+                        }
+
+                        <dt class="col-sm-3">投诉时间</dt>
+                        <dd class="col-sm-9">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+
+                        @if (Model.HandledAt.HasValue)
+                        {
+                            <dt class="col-sm-3">处理时间</dt>
+                            <dd class="col-sm-9">@Model.HandledAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                        }
+                    </dl>
+
+                    <hr />
+
+                    <!-- 投诉理由 -->
+                    <h6 class="fw-bold"><i class="bi bi-chat-left-text"></i> 投诉理由</h6>
+                    <div class="border rounded p-3 bg-light mb-3" style="white-space: pre-wrap;">
+                        @Model.Reason
+                    </div>
+                </div>
+            </div>
+
+            <!-- 证据图片 -->
+            @if (!string.IsNullOrEmpty(Model.EvidenceUrl))
+            {
+                <div class="card shadow-sm mt-3">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0"><i class="bi bi-image"></i> 证据图片</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <img src="@Model.EvidenceUrl" alt="证据图片"
+                             class="img-fluid rounded"
+                             style="max-height: 500px; object-fit: contain;"
+                             onerror="this.onerror=null; this.parentElement.innerHTML='<p class=\'text-muted\'>图片加载失败</p>';" />
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- 右侧：管理员回复 -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0"><i class="bi bi-reply"></i> 管理员回复</h5>
+                </div>
+                <div class="card-body">
+                    @if (string.IsNullOrEmpty(Model.AdminReply))
+                    {
+                        <p class="text-muted mb-0">暂无回复。</p>
+                    }
+                    else
+                    {
+                        <div class="border rounded p-3 bg-light" style="white-space: pre-wrap;">
+                            @Model.AdminReply
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="d-flex flex-column gap-2 mt-3">
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回我的投诉
+                </a>
+
+                @if (isAdmin)
+                {
+                    <a asp-controller="Admin" asp-action="ComplaintDetails" asp-route-id="@Model.Id"
+                       class="btn btn-primary">
+                        <i class="bi bi-gear"></i> 去后台处理
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

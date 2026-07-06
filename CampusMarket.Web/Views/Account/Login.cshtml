@@ -1,0 +1,67 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "用户登录";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <h3 class="card-title text-center mb-4">
+                        <i class="bi bi-box-arrow-in-right"></i> 用户登录
+                    </h3>
+
+                    <form asp-action="Login" method="post">
+                        @* 防伪标记 *@
+                        @Html.AntiForgeryToken()
+
+                        @* 隐藏 returnUrl *@
+                        @if (!string.IsNullOrEmpty(returnUrl))
+                        {
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        }
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        @* 学号或用户名 *@
+                        <div class="mb-3">
+                            <label asp-for="Account" class="form-label"></label>
+                            <input asp-for="Account" class="form-control" placeholder="请输入学号或用户名" />
+                            <span asp-validation-for="Account" class="text-danger small"></span>
+                        </div>
+
+                        @* 密码 *@
+                        <div class="mb-3">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" placeholder="请输入密码" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+
+                        @* 记住我 *@
+                        <div class="mb-3 form-check">
+                            <input asp-for="RememberMe" class="form-check-input" />
+                            <label asp-for="RememberMe" class="form-check-label"></label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-box-arrow-in-right"></i> 登录
+                        </button>
+                    </form>
+
+                    <hr />
+
+                    <div class="text-center">
+                        <span class="text-muted">没有账号？</span>
+                        <a asp-action="Register" class="text-decoration-none">去注册</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

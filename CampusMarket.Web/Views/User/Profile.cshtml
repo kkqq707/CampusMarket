@@ -1,0 +1,212 @@
+@model UserProfileViewModel
+@{
+    ViewData["Title"] = $"{Model.UserName} 的主页";
+    var currentUserIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    int.TryParse(currentUserIdStr, out var currentUserId);
+    var isOwnProfile = currentUserId > 0 && currentUserId == Model.UserId;
+    var isLoggedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">首页</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.UserName 的主页</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- ========== 左侧：用户基本信息 + 评分 ========== -->
+        <div class="col-md-4">
+            <!-- 用户信息卡片 -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-person-circle"></i> 用户信息</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                         style="width: 100px; height: 100px;">
+                        <i class="bi bi-person" style="font-size: 3rem; color: #6c757d;"></i>
+                    </div>
+                    <h4 class="fw-bold">@Model.UserName</h4>
+                    @if (Model.IsBlocked)
+                    {
+                        <span class="badge bg-danger">已封禁</span>
+                    }
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">学号</span>
+                        <span>@Model.StudentNo</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">真实姓名</span>
+                        <span>@(Model.RealName ?? "未填写")</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">注册时间</span>
+                        <span>@Model.CreatedAt.ToString("yyyy-MM-dd")</span>
+                    </li>
+                </ul>
+
+                @* 投诉用户按钮 *@
+                @if (isLoggedIn && !isOwnProfile)
+                {
+                    <div class="card-body border-top">
+                        <a asp-controller="Complaint" asp-action="Create"
+                           asp-route-targetUserId="@Model.UserId"
+                           class="btn btn-outline-warning w-100">
+                            <i class="bi bi-exclamation-triangle"></i> 投诉用户
+                        </a>
+                    </div>
+                }
+                else if (!isLoggedIn)
+                {
+                    <div class="card-body border-top">
+                        <a asp-controller="Account" asp-action="Login"
+                           class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-box-arrow-in-right"></i> 登录后投诉
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- 评分卡片 -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-star"></i> 信誉评分</h5>
+                </div>
+                <div class="card-body text-center">
+                    @if (Model.ReviewCount == 0)
+                    {
+                        <p class="text-muted mb-0">暂无评分</p>
+                    }
+                    else
+                    {
+                        <div class="mb-2">
+                            <span class="fs-1 fw-bold text-warning">@Model.AverageRating.ToString("F1")</span>
+                            <span class="text-muted"> / 5</span>
+                        </div>
+                        <div class="mb-0">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= Math.Floor(Model.AverageRating))
+                                {
+                                    <i class="bi bi-star-fill text-warning fs-5"></i>
+                                }
+                                else if (i <= Model.AverageRating)
+                                {
+                                    <i class="bi bi-star-half text-warning fs-5"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-warning fs-5"></i>
+                                }
+                            }
+                        </div>
+                        <p class="text-muted mt-2 mb-0">共 @Model.ReviewCount 条评价</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 右侧：在售商品 + 收到的评价 ========== -->
+        <div class="col-md-8">
+            <!-- 正在出售的商品 -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-shop"></i> 正在出售的商品</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.OnSaleProducts.Count == 0)
+                    {
+                        <p class="text-muted mb-0">暂无在售商品。</p>
+                    }
+                    else
+                    {
+                        <div class="row row-cols-1 row-cols-md-2 g-3">
+                            @foreach (var product in Model.OnSaleProducts)
+                            {
+                                <div class="col">
+                                    <div class="card h-100 shadow-sm">
+                                        <img src="@(product.ImageUrl ?? "/images/products/default-product.jpg")"
+                                             alt="@product.Title"
+                                             class="card-img-top"
+                                             style="height: 150px; object-fit: cover;"
+                                             onerror="this.onerror=null; this.src='/images/products/default-product.jpg';" />
+                                        <div class="card-body">
+                                            <h6 class="card-title text-truncate">@product.Title</h6>
+                                            <p class="card-text">
+                                                <span class="text-danger fw-bold">&yen;@product.Price.ToString("F2")</span>
+                                                <span class="badge bg-info ms-2">@product.Category.Name</span>
+                                            </p>
+                                            <a asp-controller="Product" asp-action="Details" asp-route-id="@product.Id"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-eye"></i> 查看详情
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- 收到的评价 -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-chat-square-text"></i> 收到的评价</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.ReceivedReviews.Count == 0)
+                    {
+                        <p class="text-muted mb-0">暂无评价。</p>
+                    }
+                    else
+                    {
+                        @foreach (var review in Model.ReceivedReviews)
+                        {
+                            <div class="border rounded p-3 mb-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <strong>
+                                            <a asp-action="Profile" asp-route-id="@review.ReviewerId"
+                                               class="text-decoration-none">
+                                                @review.ReviewerName
+                                            </a>
+                                        </strong>
+                                        <span class="text-muted ms-2">评价了 @Model.UserName</span>
+                                    </div>
+                                    <small class="text-muted">@review.CreatedAt.ToString("yyyy-MM-dd HH:mm")</small>
+                                </div>
+                                <!-- 评分星星 -->
+                                <div class="mb-1">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        if (i <= review.Rating)
+                                        {
+                                            <i class="bi bi-star-fill text-warning small"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-star text-warning small"></i>
+                                        }
+                                    }
+                                    <span class="text-muted ms-1 small">@review.Rating 分</span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(review.ProductTitle))
+                                {
+                                    <p class="mb-1 small text-muted">
+                                        <i class="bi bi-box"></i> 商品：@review.ProductTitle
+                                    </p>
+                                }
+                                <p class="mb-0" style="white-space: pre-wrap;">@review.Content</p>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

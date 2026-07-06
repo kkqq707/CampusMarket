@@ -1,0 +1,220 @@
+@using CampusMarket.Web.Models.Enums
+@model Product
+@{
+    ViewData["Title"] = Model.Title;
+    var avgRating = (double)(ViewBag.AvgRating ?? 0);
+    var reviewCount = (int)(ViewBag.ReviewCount ?? 0);
+    var currentUserIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    int.TryParse(currentUserIdStr, out var currentUserId);
+    var isSeller = currentUserId > 0 && currentUserId == Model.SellerId;
+    var isLoggedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">首页</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">商品列表</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- ========== 左侧：商品大图 ========== -->
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <img src="@Model.ImageUrl" alt="@Model.Title"
+                     class="card-img-top"
+                     style="width: 100%; height: 400px; object-fit: contain; background: #f8f9fa;"
+                     onerror="this.onerror=null; this.src='/images/products/default-product.jpg';" />
+            </div>
+        </div>
+
+        <!-- ========== 右侧：商品信息 ========== -->
+        <div class="col-md-6">
+            <h2 class="fw-bold mb-2">@Model.Title</h2>
+
+            <!-- 状态 Badge -->
+            <div class="mb-2">
+                @switch (Model.Status)
+                {
+                    case ProductStatus.OnSale:
+                        <span class="badge bg-success fs-6">在售</span>
+                        break;
+                    case ProductStatus.Sold:
+                        <span class="badge bg-danger fs-6">已售出</span>
+                        break;
+                    case ProductStatus.OffShelf:
+                        <span class="badge bg-secondary fs-6">已下架</span>
+                        break;
+                }
+            </div>
+
+            <!-- 价格 -->
+            <div class="my-3">
+                <span class="fs-3 fw-bold text-danger">&yen;@Model.Price.ToString("F2")</span>
+            </div>
+
+            <!-- 分类 -->
+            <p class="mb-2">
+                <i class="bi bi-tag"></i> 分类：
+                <span class="badge bg-info">@Model.Category.Name</span>
+            </p>
+
+            <!-- 发布时间 -->
+            <p class="text-muted">
+                <i class="bi bi-clock"></i> 发布时间：@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+            </p>
+            <p class="text-muted">
+                <i class="bi bi-pencil-square"></i> 更新时间：@Model.UpdatedAt.ToString("yyyy-MM-dd HH:mm")
+            </p>
+
+            <hr />
+
+            <!-- 卖家信息 -->
+            <div class="d-flex align-items-center mb-3">
+                <i class="bi bi-person-circle fs-3 me-2 text-primary"></i>
+                <div>
+                    <strong>
+                        <a asp-controller="User" asp-action="Profile" asp-route-id="@Model.SellerId"
+                           class="text-decoration-none">
+                            @Model.Seller.UserName
+                        </a>
+                    </strong>
+                    <br />
+                    <span class="text-warning">
+                        @if (avgRating > 0)
+                        {
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= Math.Floor(avgRating))
+                                {
+                                    <i class="bi bi-star-fill"></i>
+                                }
+                                else if (i <= avgRating)
+                                {
+                                    <i class="bi bi-star-half"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star"></i>
+                                }
+                            }
+                            <span>@avgRating.ToString("F1") 分 / 5 分</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">暂无评分</span>
+                        }
+                        @if (reviewCount > 0)
+                        {
+                            <span class="ms-1">(@reviewCount 条评价)</span>
+                        }
+                    </span>
+                </div>
+            </div>
+
+            <hr />
+
+            <!-- 商品描述 -->
+            <h5>商品描述</h5>
+            <p class="text-muted" style="white-space: pre-wrap;">@Model.Description</p>
+
+            <!-- AI 合规说明 -->
+            <div class="alert alert-info py-2 small mb-3" role="alert">
+                <i class="bi bi-shield-check"></i> 本平台已接入 AI 商品合规审核，发布商品时会自动检测高风险描述。
+            </div>
+
+            <!-- ========== 操作按钮区域 ========== -->
+            @if (!isLoggedIn)
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> <a asp-controller="Account" asp-action="Login" class="alert-link">登录后联系卖家</a> |
+                    <a asp-controller="Account" asp-action="Login" class="alert-link">登录后购买</a> |
+                    <a asp-controller="Account" asp-action="Login" class="alert-link">登录后投诉</a>
+                </div>
+            }
+            else if (isSeller)
+            {
+                <!-- 卖家本人 -->
+                <div class="d-flex gap-2 mt-3">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i> 编辑商品
+                    </a>
+                    @if (Model.Status == ProductStatus.OnSale)
+                    {
+                        <form asp-action="OffShelf" asp-route-id="@Model.Id" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-warning"
+                                    onclick="return confirm('确定要下架该商品吗？');">
+                                <i class="bi bi-arrow-down-circle"></i> 下架商品
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+            else if (Model.Status == ProductStatus.OnSale)
+            {
+                <!-- 非卖家，商品在售 -->
+                <div class="d-flex gap-2 mt-3">
+                    <a asp-controller="Message" asp-action="Chat"
+                       asp-route-userId="@Model.SellerId"
+                       asp-route-productId="@Model.Id"
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-chat-dots"></i> 联系卖家
+                    </a>
+                    <a asp-controller="Order" asp-action="Create"
+                       asp-route-productId="@Model.Id"
+                       class="btn btn-danger">
+                        <i class="bi bi-cart-check"></i> 立即购买
+                    </a>
+                    <a asp-controller="Complaint" asp-action="Create"
+                       asp-route-productId="@Model.Id"
+                       class="btn btn-outline-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 投诉商品
+                    </a>
+                </div>
+            }
+            else if (Model.Status == ProductStatus.Sold)
+            {
+                <!-- 非卖家，商品已售出 -->
+                <div class="alert alert-warning mt-3">
+                    <i class="bi bi-check-circle"></i> 该商品已售出。
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                    <a asp-controller="Message" asp-action="Chat"
+                       asp-route-userId="@Model.SellerId"
+                       asp-route-productId="@Model.Id"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-chat-dots"></i> 咨询卖家
+                    </a>
+                    <a asp-controller="Complaint" asp-action="Create"
+                       asp-route-productId="@Model.Id"
+                       class="btn btn-outline-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 投诉商品
+                    </a>
+                </div>
+            }
+            else if (Model.Status == ProductStatus.OffShelf)
+            {
+                <!-- 非卖家，商品已下架 -->
+                <div class="alert alert-secondary mt-3">
+                    <i class="bi bi-arrow-down-circle"></i> 该商品已下架。
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                    <a asp-controller="Message" asp-action="Chat"
+                       asp-route-userId="@Model.SellerId"
+                       asp-route-productId="@Model.Id"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-chat-dots"></i> 咨询卖家
+                    </a>
+                    <a asp-controller="Complaint" asp-action="Create"
+                       asp-route-productId="@Model.Id"
+                       class="btn btn-outline-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 投诉商品
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

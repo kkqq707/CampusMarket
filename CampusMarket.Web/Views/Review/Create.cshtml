@@ -1,0 +1,83 @@
+@model ReviewCreateViewModel
+@{
+    ViewData["Title"] = "提交评价";
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">首页</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Order" asp-action="Index">我的订单</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Order" asp-action="Details" asp-route-id="@Model.OrderId">订单详情 #@Model.OrderId</a></li>
+            <li class="breadcrumb-item active" aria-current="page">提交评价</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-star"></i> 提交评价</h5>
+                </div>
+                <div class="card-body">
+                    <!-- 信息概览 -->
+                    <div class="alert alert-light border mb-3">
+                        <p class="mb-1"><strong>商品：</strong>@Model.ProductTitle</p>
+                        <p class="mb-0"><strong>被评价人：</strong>@Model.TargetUserName</p>
+                    </div>
+
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!-- 隐藏字段 -->
+                        <input type="hidden" asp-for="OrderId" />
+                        <input type="hidden" asp-for="TargetUserId" />
+                        <input type="hidden" asp-for="TargetUserName" />
+                        <input type="hidden" asp-for="ProductTitle" />
+
+                        <!-- 评分 -->
+                        <div class="mb-3">
+                            <label asp-for="Rating" class="form-label fw-bold">
+                                <i class="bi bi-star-fill text-warning"></i> 评分
+                            </label>
+                            <select asp-for="Rating" class="form-select" style="max-width: 200px;">
+                                <option value="5">⭐⭐⭐⭐⭐ 5星 — 非常满意</option>
+                                <option value="4">⭐⭐⭐⭐ 4星 — 满意</option>
+                                <option value="3">⭐⭐⭐ 3星 — 一般</option>
+                                <option value="2">⭐⭐ 2星 — 不满意</option>
+                                <option value="1">⭐ 1星 — 非常不满意</option>
+                            </select>
+                            <span asp-validation-for="Rating" class="text-danger small"></span>
+                        </div>
+
+                        <!-- 评价内容 -->
+                        <div class="mb-4">
+                            <label asp-for="Content" class="form-label fw-bold">
+                                <i class="bi bi-pencil"></i> 评价内容
+                            </label>
+                            <textarea asp-for="Content" class="form-control" rows="5"
+                                      placeholder="请写下你对这次交易的评价（5-500字）..."></textarea>
+                            <div class="form-text">评价内容长度为 5 - 500 个字符</div>
+                            <span asp-validation-for="Content" class="text-danger small"></span>
+                        </div>
+
+                        <!-- 按钮 -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i> 提交评价
+                            </button>
+                            <a asp-controller="Order" asp-action="Details" asp-route-id="@Model.OrderId"
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回订单详情
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

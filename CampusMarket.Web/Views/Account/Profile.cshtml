@@ -1,0 +1,66 @@
+@using CampusMarket.Web.Models
+@model User
+@{
+    ViewData["Title"] = "个人资料";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-person-circle"></i> 个人资料</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center"
+                             style="width: 100px; height: 100px;">
+                            <i class="bi bi-person" style="font-size: 3rem; color: #6c757d;"></i>
+                        </div>
+                        <h4 class="mt-3 mb-1">@Model.UserName</h4>
+                        <span class="badge @(Model.Role == CampusMarket.Web.Models.Enums.UserRole.Admin ? "bg-danger" : "bg-primary")">
+                            @(Model.Role == CampusMarket.Web.Models.Enums.UserRole.Admin ? "管理员" : "普通用户")
+                        </span>
+                        @if (Model.IsBlocked)
+                        {
+                            <span class="badge bg-danger ms-1">已封禁</span>
+                        }
+                    </div>
+
+                    <table class="table table-borderless">
+                        <tbody>
+                            <tr>
+                                <td class="text-muted" style="width: 120px;">学号</td>
+                                <td><strong>@Model.StudentNo</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">用户名</td>
+                                <td>@Model.UserName</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">真实姓名</td>
+                                <td>@Model.RealName</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">手机号</td>
+                                <td>@Model.Phone</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">注册时间</td>
+                                <td>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="d-grid gap-2">
+                        <a asp-controller="User" asp-action="Profile" asp-route-id="@Model.Id"
+                           class="btn btn-info text-white">
+                            <i class="bi bi-person-badge"></i> 查看我的公开主页
+                        </a>
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">返回首页</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

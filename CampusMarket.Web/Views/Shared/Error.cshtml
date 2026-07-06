@@ -1,0 +1,21 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "错误";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <i class="bi bi-exclamation-triangle text-warning" style="font-size: 5rem;"></i>
+            <h2 class="fw-bold mt-3">出错了</h2>
+            <p class="text-danger">处理您的请求时发生了一个错误。</p>
+            @if (Model?.ShowRequestId ?? false)
+            {
+                <p>
+                    <strong>请求 ID:</strong> <code>@Model.RequestId</code>
+                </p>
+            }
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">返回首页</a>
+        </div>
+    </div>
+</div>

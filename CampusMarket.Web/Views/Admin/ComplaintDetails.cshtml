@@ -1,0 +1,278 @@
+@using CampusMarket.Web.Helpers
+@using CampusMarket.Web.Models.Enums
+@using CampusMarket.Web.ViewModels
+@model AdminComplaintDetailViewModel
+@{
+    ViewData["Title"] = "管理员后台 — 投诉详情";
+    var handleModel = ViewBag.HandleModel as AdminComplaintHandleViewModel;
+    var aiAnalysis = ViewBag.AiComplaintAnalysis as AiComplaintAnalysisViewModel;
+    var aiAnalysisError = ViewBag.AiComplaintAnalysisError as string;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-exclamation-triangle"></i> 投诉详情 #@Model.Id</h2>
+        <a asp-action="Complaints" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> 返回投诉列表</a>
+    </div>
+
+    @* ===== 后台导航 ===== *@
+    <div class="mb-4">
+        <div class="btn-group" role="group">
+            <a asp-action="Index" class="btn btn-outline-dark"><i class="bi bi-speedometer2"></i> 后台首页</a>
+            <a asp-action="Users" class="btn btn-outline-dark"><i class="bi bi-people"></i> 用户管理</a>
+            <a asp-action="Products" class="btn btn-outline-dark"><i class="bi bi-box"></i> 商品管理</a>
+            <a asp-action="Orders" class="btn btn-outline-dark"><i class="bi bi-receipt"></i> 订单管理</a>
+            <a asp-action="Complaints" class="btn btn-dark active"><i class="bi bi-exclamation-triangle"></i> 投诉管理</a>
+            <a asp-action="Categories" class="btn btn-outline-dark"><i class="bi bi-tags"></i> 分类管理</a>
+            <a asp-action="AiLogs" class="btn btn-outline-dark"><i class="bi bi-robot"></i> AI 日志</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @* ===== 左侧：投诉信息 ===== *@
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-info-circle"></i> 投诉信息</h5>
+                </div>
+                <div class="card-body">
+                    @* 状态 Badge *@
+                    <div class="mb-3">
+                        <span class="badge @StatusHelper.GetComplaintStatusBadgeClass(Model.Status) fs-6 px-3 py-2">
+                            @StatusHelper.GetComplaintStatusText(Model.Status)
+                        </span>
+                    </div>
+
+                    <dl class="row mb-1">
+                        <dt class="col-sm-3">投诉编号</dt>
+                        <dd class="col-sm-9">#@Model.Id</dd>
+
+                        <dt class="col-sm-3">投诉人</dt>
+                        <dd class="col-sm-9">
+                            <a asp-controller="User" asp-action="Profile" asp-route-id="@Model.ComplainantId"
+                               class="text-decoration-none">
+                                @Model.ComplainantName
+                            </a>
+                        </dd>
+
+                        <dt class="col-sm-3">被投诉人</dt>
+                        <dd class="col-sm-9">
+                            <a asp-controller="User" asp-action="Profile" asp-route-id="@Model.TargetUserId"
+                               class="text-decoration-none text-danger fw-bold">
+                                @Model.TargetUserName
+                            </a>
+                            @if (Model.TargetUserIsBlocked)
+                            {
+                                <span class="badge bg-danger ms-2">该用户已被封禁</span>
+                            }
+                        </dd>
+
+                        @if (Model.ProductId.HasValue)
+                        {
+                            <dt class="col-sm-3">关联商品</dt>
+                            <dd class="col-sm-9">
+                                <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId"
+                                   class="text-decoration-none">
+                                    @Model.ProductTitle
+                                </a>
+                            </dd>
+                        }
+
+                        @if (Model.OrderId.HasValue)
+                        {
+                            <dt class="col-sm-3">关联订单</dt>
+                            <dd class="col-sm-9">
+                                <a asp-controller="Order" asp-action="Details" asp-route-id="@Model.OrderId"
+                                   class="text-decoration-none">
+                                    #@Model.OrderId
+                                </a>
+                            </dd>
+                        }
+
+                        <dt class="col-sm-3">投诉时间</dt>
+                        <dd class="col-sm-9">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+
+                        @if (Model.HandledAt.HasValue)
+                        {
+                            <dt class="col-sm-3">处理时间</dt>
+                            <dd class="col-sm-9">@Model.HandledAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                        }
+                    </dl>
+
+                    <hr />
+
+                    @* 投诉理由 *@
+                    <h6 class="fw-bold"><i class="bi bi-chat-left-text"></i> 投诉理由</h6>
+                    <div class="border rounded p-3 bg-light mb-3" style="white-space: pre-wrap;">
+                        @Model.Reason
+                    </div>
+
+                    @* 证据图片 *@
+                    @if (!string.IsNullOrEmpty(Model.EvidenceUrl))
+                    {
+                        <h6 class="fw-bold"><i class="bi bi-image"></i> 证据图片</h6>
+                        <div class="border rounded p-3 bg-light mb-3 text-center">
+                            <img src="@Model.EvidenceUrl" alt="证据图片"
+                                 class="img-fluid rounded"
+                                 style="max-height: 400px; object-fit: contain;"
+                                 onerror="this.onerror=null; this.parentElement.innerHTML='<p class=\'text-muted\'>图片加载失败</p>';" />
+                        </div>
+                    }
+
+                    @* 管理员回复 *@
+                    <h6 class="fw-bold"><i class="bi bi-reply"></i> 当前管理员回复</h6>
+                    @if (string.IsNullOrEmpty(Model.AdminReply))
+                    {
+                        <p class="text-muted">暂无回复。</p>
+                    }
+                    else
+                    {
+                        <div class="border rounded p-3 bg-light" style="white-space: pre-wrap;">
+                            @Model.AdminReply
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* ===== 右侧：处理表单 ===== *@
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-gear"></i> 处理投诉</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="HandleComplaint" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@Model.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">处理状态</label>
+                            <select name="Status" class="form-select">
+                                <option value="@ComplaintStatus.Pending" selected="@(handleModel?.Status == ComplaintStatus.Pending)">待处理</option>
+                                <option value="@ComplaintStatus.Processing" selected="@(handleModel?.Status == ComplaintStatus.Processing)">处理中</option>
+                                <option value="@ComplaintStatus.Resolved" selected="@(handleModel?.Status == ComplaintStatus.Resolved)">已解决</option>
+                                <option value="@ComplaintStatus.Rejected" selected="@(handleModel?.Status == ComplaintStatus.Rejected)">已驳回</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">管理员回复</label>
+                            <textarea name="AdminReply" class="form-control" rows="5"
+                                      maxlength="1000"
+                                      placeholder="输入处理回复...">@handleModel?.AdminReply</textarea>
+                            <div class="form-text">最多 1000 个字符。</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-check-lg"></i> 保存处理结果
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            @* 封禁被投诉用户按钮 *@
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    @if (Model.TargetUserIsBlocked)
+                    {
+                        <div class="alert alert-danger mb-0 text-center">
+                            <i class="bi bi-lock-fill"></i> 该用户已被封禁
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="BlockUser" asp-route-id="@Model.TargetUserId" method="post"
+                              onsubmit="return confirm('确定要封禁被投诉用户 @Model.TargetUserName 吗？');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-danger w-100">
+                                <i class="bi bi-lock"></i> 封禁被投诉用户：@Model.TargetUserName
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            @* AI 投诉辅助分析卡片 *@
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-robot"></i> AI 投诉辅助分析</h5>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(aiAnalysisError))
+                    {
+                        <div class="alert alert-warning mb-0">
+                            <i class="bi bi-exclamation-triangle"></i> @aiAnalysisError
+                        </div>
+                    }
+                    else if (aiAnalysis != null)
+                    {
+                        @* 风险等级 Badge *@
+                        <div class="mb-3">
+                            <span class="badge @StatusHelper.GetRiskLevelBadgeClass(aiAnalysis.RiskLevel) fs-6 px-3 py-2">
+                                @StatusHelper.GetRiskLevelText(aiAnalysis.RiskLevel)
+                            </span>
+                        </div>
+
+                        @* 综合摘要 *@
+                        @if (!string.IsNullOrEmpty(aiAnalysis.Summary))
+                        {
+                            <div class="mb-3">
+                                <strong><i class="bi bi-file-text"></i> 综合摘要</strong>
+                                <p class="text-muted small mb-0 mt-1">@aiAnalysis.Summary</p>
+                            </div>
+                        }
+
+                        @* 可能问题 *@
+                        @if (aiAnalysis.PossibleIssues != null && aiAnalysis.PossibleIssues.Count > 0)
+                        {
+                            <div class="mb-3">
+                                <strong><i class="bi bi-exclamation-circle"></i> 可能问题</strong>
+                                <ul class="small mb-0 mt-1">
+                                    @foreach (var issue in aiAnalysis.PossibleIssues)
+                                    {
+                                        <li>@issue</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        @* 处理建议 *@
+                        @if (!string.IsNullOrEmpty(aiAnalysis.Suggestion))
+                        {
+                            <div class="mb-3">
+                                <strong><i class="bi bi-lightbulb"></i> 处理建议</strong>
+                                <p class="text-muted small mb-0 mt-1">@aiAnalysis.Suggestion</p>
+                            </div>
+                        }
+
+                        @* 是否建议封禁 *@
+                        <div class="mb-3">
+                            @if (aiAnalysis.SuggestBlockUser)
+                            {
+                                <div class="alert alert-danger py-2 small mb-0">
+                                    <i class="bi bi-shield-exclamation"></i>
+                                    <strong>AI 建议重点关注，必要时封禁</strong>
+                                    <p class="mb-0 mt-1">该投诉存在较高风险，建议管理员优先核实证据。</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">
+                                    <i class="bi bi-shield-check"></i> AI 暂不建议直接封禁
+                                </span>
+                            }
+                        </div>
+
+                        @* 免责声明 *@
+                        <div class="border-top pt-2 mt-2">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle"></i> AI 分析仅供管理员参考，最终处理结果以人工审核为准。
+                            </small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

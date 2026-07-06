@@ -1,0 +1,96 @@
+@model MessageIndexViewModel
+@{
+    ViewData["Title"] = "我的消息";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0"><i class="bi bi-chat-dots"></i> 我的消息</h2>
+    </div>
+
+    @if (Model.Sessions.Count == 0)
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-envelope text-muted" style="font-size: 4rem;"></i>
+            <p class="text-muted mt-3 fs-5">暂无聊天消息。</p>
+            <p class="text-muted">浏览商品时，可以点击「联系卖家」开始聊天。</p>
+            <a asp-controller="Product" asp-action="Index" class="btn btn-primary">
+                <i class="bi bi-shop"></i> 浏览商品
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="list-group shadow-sm">
+            @foreach (var session in Model.Sessions)
+            {
+                var chatUrl = Url.Action("Chat", new { userId = session.OtherUserId, productId = session.ProductId });
+
+                <a href="@chatUrl" class="list-group-item list-group-item-action message-session-card border-0 mb-1 rounded-3">
+                    <div class="d-flex align-items-center">
+                        <!-- 头像占位 -->
+                        <div class="me-3 flex-shrink-0">
+                            <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
+                                 style="width: 50px; height: 50px;">
+                                <span class="fw-bold text-primary fs-5">@session.OtherUserName[0]</span>
+                            </div>
+                        </div>
+
+                        <!-- 会话内容 -->
+                        <div class="flex-grow-1 min-width-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="text-dark">@session.OtherUserName</strong>
+                                <small class="text-muted">@FormatTime(session.LastMessageTime)</small>
+                            </div>
+                            @if (!string.IsNullOrEmpty(session.ProductTitle))
+                            {
+                                <small class="text-muted d-block text-truncate">
+                                    <i class="bi bi-tag"></i> @session.ProductTitle
+                                </small>
+                            }
+                            <p class="mb-0 text-muted text-truncate">@session.LastMessage</p>
+                        </div>
+
+                        <!-- 未读数和箭头 -->
+                        <div class="ms-2 flex-shrink-0 text-end">
+                            @if (session.UnreadCount > 0)
+                            {
+                                <span class="badge bg-danger rounded-pill">@session.UnreadCount</span>
+                            }
+                            <div class="mt-1">
+                                <i class="bi bi-chevron-right text-muted"></i>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+
+        <div class="text-muted mt-3">
+            共 @Model.Sessions.Count 个会话
+        </div>
+    }
+</div>
+
+@functions {
+    /// <summary>
+    /// 格式化时间显示
+    /// </summary>
+    string FormatTime(DateTime time)
+    {
+        var now = DateTime.Now;
+        if (time.Date == now.Date)
+        {
+            return time.ToString("HH:mm");
+        }
+        if (time.Date == now.Date.AddDays(-1))
+        {
+            return "昨天 " + time.ToString("HH:mm");
+        }
+        if (time.Year == now.Year)
+        {
+            return time.ToString("MM-dd HH:mm");
+        }
+        return time.ToString("yyyy-MM-dd");
+    }
+}
